@@ -6,6 +6,12 @@ AI Health Navigator is a mobile-first web application that helps U.S. consumers 
 
 ## Recent Changes (October 23, 2025)
 
+**Legal Disclaimer Added:**
+- Added prominent disclaimer throughout the application stating: "This app is for informational and educational purposes only and does not store or process identifiable health data. It is not a medical service or HIPAA-covered entity."
+- Disclaimer appears in home page footer (Legal section)
+- Disclaimer appears on analyze page before symptom submission (step 3)
+- Clarifies data privacy and legal status to users
+
 **Google Places API Integration for Real Local Provider Search:**
 - Integrated Google Places API (New) for real-time local healthcare provider search
 - Geocoding service converts ZIP codes to geographic coordinates for accurate proximity search

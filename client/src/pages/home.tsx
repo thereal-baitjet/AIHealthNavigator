@@ -286,8 +286,7 @@ export default function Home() {
             <div>
               <h3 className="font-semibold mb-3">Legal</h3>
               <p className="text-xs text-muted-foreground">
-                This tool provides navigation assistance, not medical diagnosis. 
-                Always consult qualified healthcare professionals for medical advice.
+                This app is for informational and educational purposes only and does not store or process identifiable health data. It is not a medical service or HIPAA-covered entity.
               </p>
             </div>
           </div>

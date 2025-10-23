@@ -277,8 +277,7 @@ export default function Analyze() {
                   <Alert className="mt-6" data-testid="alert-disclaimer">
                     <AlertCircle className="h-4 w-4" />
                     <AlertDescription className="text-sm">
-                      <strong>Important:</strong> This tool provides navigation assistance, not medical diagnosis. 
-                      Always consult qualified healthcare professionals for medical advice.
+                      <strong>Important:</strong> This app is for informational and educational purposes only and does not store or process identifiable health data. It is not a medical service or HIPAA-covered entity.
                     </AlertDescription>
                   </Alert>
 
