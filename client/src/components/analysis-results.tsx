@@ -1,8 +1,13 @@
-import { AlertTriangle, CheckCircle, Info, DollarSign, MapPin, ExternalLink, ArrowLeft, Video, Building2, Stethoscope } from "lucide-react";
+import { AlertTriangle, CheckCircle, Info, DollarSign, MapPin, ExternalLink, ArrowLeft, Video, Building2, Stethoscope, Save, Check } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "./ui/card";
 import { Alert, AlertDescription } from "./ui/alert";
 import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
+import { useAuth } from "@/hooks/useAuth";
+import { useToast } from "@/hooks/use-toast";
+import { useMutation } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
+import { useState } from "react";
 import type { SymptomAnalysisResponse } from "@shared/schema";
 
 interface AnalysisResultsProps {
@@ -11,6 +16,29 @@ interface AnalysisResultsProps {
 }
 
 export function AnalysisResults({ result, onStartOver }: AnalysisResultsProps) {
+  const { isAuthenticated } = useAuth();
+  const { toast } = useToast();
+  const [isSaved, setIsSaved] = useState(false);
+
+  const saveMutation = useMutation({
+    mutationFn: async () => {
+      return await apiRequest("/api/analyses/save", "POST", result);
+    },
+    onSuccess: () => {
+      setIsSaved(true);
+      toast({
+        title: "Analysis Saved",
+        description: "You can find this analysis in your history.",
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Failed to Save",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
   const urgencyConfig = {
     Emergency: {
       icon: AlertTriangle,
@@ -57,16 +85,38 @@ export function AnalysisResults({ result, onStartOver }: AnalysisResultsProps) {
   return (
     <div className="min-h-screen py-12">
       <div className="container mx-auto px-4 md:px-6 max-w-5xl">
-        {/* Back Button */}
-        <Button
-          variant="ghost"
-          onClick={onStartOver}
-          className="mb-6"
-          data-testid="button-start-over"
-        >
-          <ArrowLeft className="mr-2 h-4 w-4" />
-          Start New Analysis
-        </Button>
+        {/* Action Buttons */}
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
+          <Button
+            variant="ghost"
+            onClick={onStartOver}
+            data-testid="button-start-over"
+          >
+            <ArrowLeft className="mr-2 h-4 w-4" />
+            Start New Analysis
+          </Button>
+          
+          {isAuthenticated && (
+            <Button
+              onClick={() => saveMutation.mutate()}
+              disabled={saveMutation.isPending || isSaved}
+              data-testid="button-save-analysis"
+              variant={isSaved ? "secondary" : "default"}
+            >
+              {isSaved ? (
+                <>
+                  <Check className="mr-2 h-4 w-4" />
+                  Saved
+                </>
+              ) : (
+                <>
+                  <Save className="mr-2 h-4 w-4" />
+                  {saveMutation.isPending ? "Saving..." : "Save Analysis"}
+                </>
+              )}
+            </Button>
+          )}
+        </div>
 
         {/* Urgency Banner */}
         <Alert variant={config.color} className="mb-8" data-testid="alert-urgency">
@@ -155,13 +205,14 @@ export function AnalysisResults({ result, onStartOver }: AnalysisResultsProps) {
         </Alert>
 
         {/* Providers */}
-        <div className="mb-8">
-          <h2 className="text-2xl font-bold mb-4">Recommended Providers</h2>
-          <div className="grid md:grid-cols-2 gap-4">
-            {result.affordableOptions.map((provider) => {
-              const ProviderIcon = providerIcons[provider.type] || Building2;
-              return (
-                <Card key={provider.id} className="hover-elevate" data-testid={`card-provider-${provider.id}`}>
+        {result.affordableOptions && result.affordableOptions.length > 0 && (
+          <div className="mb-8">
+            <h2 className="text-2xl font-bold mb-4">Recommended Providers</h2>
+            <div className="grid md:grid-cols-2 gap-4">
+              {result.affordableOptions.map((provider) => {
+                const ProviderIcon = providerIcons[provider.type] || Building2;
+                return (
+                  <Card key={provider.id} className="hover-elevate" data-testid={`card-provider-${provider.id}`}>
                   <CardContent className="pt-6">
                     <div className="flex items-start justify-between mb-3">
                       <div className="flex items-start gap-3 flex-1">
@@ -208,10 +259,11 @@ export function AnalysisResults({ result, onStartOver }: AnalysisResultsProps) {
                     )}
                   </CardContent>
                 </Card>
-              );
-            })}
+                );
+              })}
+            </div>
           </div>
-        </div>
+        )}
 
         {/* Safety Notice */}
         <Alert variant="destructive" data-testid="alert-safety-notice">

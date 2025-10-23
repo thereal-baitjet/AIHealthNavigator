@@ -4,6 +4,16 @@
 
 AI Health Navigator is a mobile-first web application that helps U.S. consumers find affordable healthcare options by analyzing symptoms, providing care recommendations, and displaying estimated costs based on insurance coverage. The application uses AI to triage symptoms, assess urgency levels, and match users with appropriate care providers (telehealth, urgent care, primary care, or emergency services) in their area.
 
+## Recent Changes (October 23, 2025)
+
+**User Authentication & Saved Analyses Feature Implemented:**
+- Integrated Replit Auth (OpenID Connect) for secure user authentication
+- Created PostgreSQL database with users, sessions, and saved_analyses tables
+- Added user profile management and session handling
+- Implemented analysis history feature allowing users to save and review past symptom analyses
+- Updated UI with login/logout buttons, user avatar display, and history navigation
+- All authentication endpoints protected with token refresh mechanism
+
 ## User Preferences
 
 Preferred communication style: Simple, everyday language.
@@ -15,7 +25,8 @@ Preferred communication style: Simple, everyday language.
 **Framework & Build System**
 - React 18 with TypeScript for type safety and modern component patterns
 - Vite as the build tool and development server for fast hot module replacement
-- Wouter for lightweight client-side routing (replacing heavier alternatives like React Router)
+- Wouter for lightweight client-side routing with routes: / (home), /analyze (symptom form), /history (saved analyses)
+- Protected routes using useAuth hook for authentication state management
 
 **UI Component System**
 - Shadcn/ui component library built on Radix UI primitives for accessible, unstyled components
@@ -55,10 +66,11 @@ Preferred communication style: Simple, everyday language.
 - JSON-formatted AI responses validated against schema to ensure data integrity
 
 **Data Layer**
-- In-memory storage (MemStorage) for symptom analysis results during MVP phase
-- Drizzle ORM configured for PostgreSQL with migration support
-- Schema definitions in TypeScript using Drizzle's type-safe query builder
-- Database provisioning ready but currently using memory storage for rapid iteration
+- PostgreSQL database with Drizzle ORM for production-ready persistence
+- Database tables: users, sessions (for auth), saved_analyses (user history)
+- Type-safe database queries with Drizzle's query builder
+- Database migrations managed via `npm run db:push`
+- Proper relations defined between users and their saved analyses
 
 ### External Dependencies
 

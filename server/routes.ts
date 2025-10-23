@@ -1,10 +1,11 @@
-import type { Express } from "express";
+import type { Express, Request, Response } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { openai } from "./lib/openai";
 import { getProvidersForZipCode, getEstimatedCosts } from "./lib/mock-data";
 import { symptomAnalysisRequestSchema, type SymptomAnalysisResponse } from "@shared/schema";
 import { randomUUID } from "crypto";
+import { setupAuth, isAuthenticated } from "./replitAuth";
 
 const SYSTEM_PROMPT = `You are a certified virtual AI Health Navigator, trained to analyze user symptoms, understand insurance coverage, and recommend the most affordable care options.
 
@@ -51,6 +52,90 @@ TONE: Empathetic, reassuring, clear. Use plain English. Be professional but warm
 CRITICAL: This is navigation assistance, NOT medical diagnosis. Always emphasize consulting qualified healthcare professionals.`;
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  // Set up authentication
+  await setupAuth(app);
+
+  // Get current user (authentication endpoint)
+  // Note: NOT protected - returns null for unauthenticated users
+  app.get('/api/auth/user', async (req: any, res) => {
+    try {
+      // Check if user is authenticated
+      if (!req.isAuthenticated() || !req.user?.claims?.sub) {
+        return res.json(null);
+      }
+      
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      res.json(user || null);
+    } catch (error) {
+      console.error("Error fetching user:", error);
+      res.status(500).json({ message: "Failed to fetch user" });
+    }
+  });
+
+  // Save analysis for authenticated user
+  app.post("/api/analyses/save", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const analysis = req.body;
+      
+      // Save to database
+      const saved = await storage.saveAnalysis(userId, {
+        symptoms: analysis.symptoms,
+        zipCode: analysis.zipCode,
+        insuranceType: analysis.insuranceType,
+        conditionSummary: analysis.conditionSummary,
+        urgencyLevel: analysis.urgencyLevel,
+        recommendedCareType: analysis.recommendedCareType,
+        insuranceTip: analysis.insuranceTip,
+        safetyNotice: analysis.safetyNotice,
+        affordableOptions: analysis.affordableOptions,
+        estimatedCosts: analysis.estimatedCosts,
+      });
+      
+      res.json(saved);
+    } catch (error) {
+      console.error("Error saving analysis:", error);
+      res.status(500).json({ error: "Failed to save analysis" });
+    }
+  });
+
+  // Get user's saved analyses
+  app.get("/api/analyses", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const analyses = await storage.getUserAnalyses(userId);
+      res.json(analyses);
+    } catch (error) {
+      console.error("Error fetching analyses:", error);
+      res.status(500).json({ error: "Failed to fetch analyses" });
+    }
+  });
+
+  // Get specific analysis
+  app.get("/api/analyses/:id", isAuthenticated, async (req: any, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const analysis = await storage.getAnalysisById(id);
+      
+      if (!analysis) {
+        return res.status(404).json({ error: "Analysis not found" });
+      }
+      
+      // Verify ownership
+      const userId = req.user.claims.sub;
+      if (analysis.userId !== userId) {
+        return res.status(403).json({ error: "Forbidden" });
+      }
+      
+      res.json(analysis);
+    } catch (error) {
+      console.error("Error fetching analysis:", error);
+      res.status(500).json({ error: "Failed to fetch analysis" });
+    }
+  });
+
+  // Analyze symptoms (public endpoint - no auth required)
   app.post("/api/analyze-symptoms", async (req, res) => {
     try {
       // Validate request body
@@ -119,6 +204,9 @@ Provide your analysis in JSON format with conditionSummary, urgencyLevel, recomm
       // Build the response
       const analysisResponse: SymptomAnalysisResponse = {
         id: randomUUID(),
+        symptoms,
+        zipCode,
+        insuranceType,
         conditionSummary: aiResponse.conditionSummary || "Based on your symptoms, you may need medical attention.",
         urgencyLevel: urgencyLevel as "Low" | "Moderate" | "High" | "Emergency",
         recommendedCareType: aiResponse.recommendedCareType || "Telehealth or urgent care",
@@ -129,10 +217,8 @@ Provide your analysis in JSON format with conditionSummary, urgencyLevel, recomm
         createdAt: new Date().toISOString(),
       };
 
-      // Save to storage
-      const savedAnalysis = await storage.saveAnalysis(analysisResponse);
-
-      res.json(savedAnalysis);
+      // Return analysis (user can save it later if logged in)
+      res.json(analysisResponse);
     } catch (error) {
       console.error("Error analyzing symptoms:", error);
       res.status(500).json({ 
