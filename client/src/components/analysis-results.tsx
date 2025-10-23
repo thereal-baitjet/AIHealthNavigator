@@ -22,7 +22,7 @@ export function AnalysisResults({ result, onStartOver }: AnalysisResultsProps) {
 
   const saveMutation = useMutation({
     mutationFn: async () => {
-      return await apiRequest("/api/analyses/save", "POST", result);
+      return await apiRequest("POST", "/api/analyses/save", result);
     },
     onSuccess: () => {
       setIsSaved(true);

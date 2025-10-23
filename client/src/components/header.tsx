@@ -32,11 +32,13 @@ export function Header() {
                     </Button>
                   </Link>
                   <div className="flex items-center gap-2 ml-2">
-                    {user?.profileImageUrl && (
-                      <Avatar className="h-8 w-8">
-                        <AvatarImage src={user.profileImageUrl} alt={user.firstName || "User"} />
+                    {user && (
+                      <Avatar className="h-8 w-8" data-testid="avatar-user">
+                        {user.profileImageUrl && (
+                          <AvatarImage src={user.profileImageUrl} alt={user.firstName || "User"} />
+                        )}
                         <AvatarFallback>
-                          {user.firstName?.[0]}{user.lastName?.[0]}
+                          {user.firstName?.[0] || 'U'}{user.lastName?.[0] || ''}
                         </AvatarFallback>
                       </Avatar>
                     )}
