@@ -2,10 +2,39 @@ import type { Express, Request, Response } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { openai } from "./lib/openai";
-import { getProvidersForZipCode, getEstimatedCosts } from "./lib/mock-data";
+import { getHealthcareProviders, getTelehealthProviders } from "./lib/google-places";
 import { symptomAnalysisRequestSchema, type SymptomAnalysisResponse } from "@shared/schema";
 import { randomUUID } from "crypto";
 import { setupAuth, isAuthenticated } from "./replitAuth";
+
+// Helper function to get estimated costs based on insurance type
+function getEstimatedCostsForInsurance(insuranceType: string) {
+  const isUninsured = insuranceType === "Self-Pay (Uninsured)";
+  const isMedicaid = insuranceType === "Medicaid";
+  
+  if (isMedicaid) {
+    return {
+      telehealth: "$0-$5",
+      urgentCare: "$0-$25",
+      primaryCare: "$0-$10",
+    };
+  }
+  
+  if (isUninsured) {
+    return {
+      telehealth: "$75-$95",
+      urgentCare: "$150-$200",
+      primaryCare: "$150-$250",
+    };
+  }
+  
+  // Standard insurance
+  return {
+    telehealth: "$25-$45",
+    urgentCare: "$75-$125",
+    primaryCare: "$50-$100",
+  };
+}
 
 const SYSTEM_PROMPT = `You are a certified virtual AI Health Navigator, trained to analyze user symptoms, understand insurance coverage, and recommend the most affordable care options.
 
@@ -179,26 +208,43 @@ Provide your analysis in JSON format with conditionSummary, urgencyLevel, recomm
         ? aiResponse.urgencyLevel 
         : "Moderate";
 
-      // Get providers and costs
-      const providers = getProvidersForZipCode(zipCode);
-      const estimatedCosts = getEstimatedCosts(insuranceType, urgencyLevel);
-      let selectedProviders = providers;
+      // Get real providers from Google Places API
+      const localProviders = await getHealthcareProviders(
+        zipCode, 
+        urgencyLevel as "Low" | "Moderate" | "High" | "Emergency",
+        insuranceType
+      );
+
+      // Always include telehealth options (not location-dependent)
+      const telehealthProviders = getTelehealthProviders(insuranceType);
+
+      // Combine telehealth and local providers
+      const allProviders = [...telehealthProviders, ...localProviders];
+
+      // Calculate estimated costs based on insurance type
+      const estimatedCosts = getEstimatedCostsForInsurance(insuranceType);
+
+      // Select providers based on urgency
+      let selectedProviders = allProviders;
       
       if (urgencyLevel === "Emergency") {
-        selectedProviders = providers.filter(p => 
+        // Emergency: Show local emergency rooms and urgent care only
+        selectedProviders = allProviders.filter(p => 
           p.type === "Emergency Room" || p.type === "Urgent Care"
         ).slice(0, 3);
       } else if (urgencyLevel === "High") {
-        selectedProviders = providers.filter(p => 
+        // High: Urgent care + telehealth
+        selectedProviders = allProviders.filter(p => 
           p.type === "Urgent Care" || p.type === "Telehealth"
-        ).slice(0, 4);
+        ).slice(0, 5);
       } else if (urgencyLevel === "Low") {
-        selectedProviders = providers.filter(p => 
+        // Low: Telehealth + primary care
+        selectedProviders = allProviders.filter(p => 
           p.type === "Telehealth" || p.type === "Primary Care"
-        ).slice(0, 4);
+        ).slice(0, 5);
       } else {
-        // Moderate - show a mix
-        selectedProviders = providers.slice(0, 5);
+        // Moderate: Show a balanced mix
+        selectedProviders = allProviders.slice(0, 6);
       }
 
       // Build the response
