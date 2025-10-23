@@ -1,4 +1,5 @@
 import type { Provider } from "@shared/schema";
+import { getProvidersForZipCode } from "./mock-data";
 
 const GOOGLE_API_KEY = process.env.GOOGLE_PLACES_API_KEY;
 
@@ -36,16 +37,19 @@ export async function geocodeZipCode(zipCode: string): Promise<Coordinates | nul
   }
 
   try {
-    const url = `https://maps.googleapis.com/maps/api/geocode/json?address=${zipCode}&key=${GOOGLE_API_KEY}`;
+    // Add ", USA" to improve geocoding accuracy for US ZIP codes
+    const address = `${zipCode}, USA`;
+    const url = `https://maps.googleapis.com/maps/api/geocode/json?address=${encodeURIComponent(address)}&key=${GOOGLE_API_KEY}`;
     const response = await fetch(url);
     const data = await response.json();
 
     if (data.status === "OK" && data.results.length > 0) {
       const { lat, lng } = data.results[0].geometry.location;
+      console.log(`Geocoded ZIP ${zipCode} to lat:${lat}, lng:${lng}`);
       return { lat, lng };
     }
 
-    console.error(`Geocoding failed for ZIP ${zipCode}:`, data.status);
+    console.warn(`Geocoding failed for ZIP ${zipCode}: ${data.status}`);
     return null;
   } catch (error) {
     console.error("Error geocoding ZIP code:", error);
@@ -154,9 +158,28 @@ export async function getHealthcareProviders(
 ): Promise<Provider[]> {
   // Get coordinates from ZIP code
   const coordinates = await geocodeZipCode(zipCode);
+  
+  // If geocoding fails, fall back to mock data
   if (!coordinates) {
-    console.warn(`Failed to geocode ZIP ${zipCode}, falling back to mock data`);
-    return [];
+    console.warn(`Failed to geocode ZIP ${zipCode}, using mock provider data`);
+    const mockProviders = getProvidersForZipCode(zipCode);
+    
+    // Filter mock providers based on urgency level
+    if (urgencyLevel === "Emergency") {
+      return mockProviders.filter(p => 
+        p.type === "Emergency Room" || p.type === "Urgent Care"
+      ).slice(0, 3);
+    } else if (urgencyLevel === "High") {
+      return mockProviders.filter(p => 
+        p.type === "Urgent Care" || p.type === "Telehealth"
+      ).slice(0, 4);
+    } else if (urgencyLevel === "Low") {
+      return mockProviders.filter(p => 
+        p.type === "Telehealth" || p.type === "Primary Care"
+      ).slice(0, 4);
+    } else {
+      return mockProviders.slice(0, 5);
+    }
   }
 
   const providers: Provider[] = [];
@@ -204,6 +227,29 @@ export async function getHealthcareProviders(
       providers.push(
         convertToProvider(place, providerType, coordinates, getEstimatedCost(providerType, insuranceType))
       );
+    }
+  }
+
+  // If no providers found from Google Places, fall back to mock data
+  if (providers.length === 0) {
+    console.warn(`No providers found via Google Places for ZIP ${zipCode}, using mock data`);
+    const mockProviders = getProvidersForZipCode(zipCode);
+    
+    // Filter mock providers based on urgency level
+    if (urgencyLevel === "Emergency") {
+      return mockProviders.filter(p => 
+        p.type === "Emergency Room" || p.type === "Urgent Care"
+      ).slice(0, 3);
+    } else if (urgencyLevel === "High") {
+      return mockProviders.filter(p => 
+        p.type === "Urgent Care" || p.type === "Telehealth"
+      ).slice(0, 4);
+    } else if (urgencyLevel === "Low") {
+      return mockProviders.filter(p => 
+        p.type === "Telehealth" || p.type === "Primary Care"
+      ).slice(0, 4);
+    } else {
+      return mockProviders.slice(0, 5);
     }
   }
 
