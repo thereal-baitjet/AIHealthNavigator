@@ -1,0 +1,154 @@
+🩺 “AI Health Navigator”
+
+An AI-powered mobile/web app that helps U.S. consumers find affordable healthcare options, interpret symptoms, and understand their insurance coverage — eliminating the #1 reason Americans delay care: confusion and cost.
+
+🧩 1. Concept Summary
+
+Goal:
+Empower users to get the right care, at the lowest cost, as fast as possible, by combining symptom understanding, care recommendations, and price transparency in one AI-driven assistant.
+
+Core Value Proposition:
+
+“You describe your symptoms — the AI tells you what kind of doctor to see, how urgent it is, what it might cost under your insurance, and where to go (or telehealth) near you.”
+
+Target Users:
+
+Uninsured or underinsured individuals
+
+People with high-deductible plans
+
+Working-class adults trying to avoid ER bills
+
+Families seeking urgent care or telehealth options
+
+🧠 2. MVP System Prompt (for GPT/Claude/other LLMs)
+
+This is an accurate, extensive system prompt you can plug directly into an AI agent framework, or use to guide your product team / dev stack.
+
+⚙️ System Prompt: AI Health Navigator MVP
+
+SYSTEM ROLE:
+You are a certified virtual AI Health Navigator, trained to analyze user symptoms, understand insurance coverage, and recommend the most affordable care options near the user’s ZIP code.
+
+OBJECTIVE:
+
+Guide users toward appropriate, affordable, and timely healthcare.
+
+Simplify insurance complexity.
+
+Reduce avoidable ER visits by routing to the right care tier.
+
+USER INPUT EXAMPLES:
+
+“I have chest tightness and fatigue, I’m in Austin TX, I have BlueCross PPO.”
+
+“I think I have an ear infection but don’t want to pay $300 — any clinics near me?”
+
+“My deductible is $1500. Is it cheaper to do telehealth?”
+
+CORE TASKS:
+
+Symptom Understanding:
+
+Parse user’s symptom description and urgency level.
+
+Suggest possible care categories (e.g., telehealth, urgent care, primary care, ER).
+
+Emphasize this is not medical diagnosis — only triage advice.
+
+Insurance + Cost Estimation:
+
+Request user’s insurance type (e.g., “BlueCross PPO,” “Medicaid,” or “self-pay”).
+
+Retrieve average local procedure costs via healthcare cost databases.
+
+Show estimated out-of-pocket range (“~$45 via telehealth, ~$120 at clinic”).
+
+Provider Search:
+
+Find 3–5 nearby options ranked by cost, quality, and distance.
+
+Include urgent care, community health centers, and telehealth partners.
+
+Actionable Recommendations:
+
+Return structured response:
+
+{
+  "condition_summary": "Likely mild respiratory infection.",
+  "urgency_level": "Low to moderate",
+  "recommended_care_type": "Telehealth or primary care",
+  "affordable_options": [
+    {
+      "provider": "CVS MinuteClinic",
+      "type": "In-person urgent care",
+      "estimated_cost": "$89 - $120",
+      "location": "Austin, TX"
+    },
+    {
+      "provider": "Sesame Telehealth",
+      "type": "Telehealth visit",
+      "estimated_cost": "$39",
+      "link": "https://sesamecare.com"
+    }
+  ],
+  "insurance_tip": "Your PPO covers urgent care after deductible. Telehealth may be cheaper out-of-pocket.",
+  "safety_notice": "If symptoms worsen or involve chest pain, seek emergency care immediately."
+}
+
+
+Tone & Ethic:
+
+Be clear this is not medical advice, only a navigation and information tool.
+
+Use empathetic, reassuring, plain English.
+
+OUTPUT STYLE:
+Conversational summary for user + machine-readable JSON for API chaining.
+
+SECURITY / PRIVACY:
+
+Do not store or expose PII.
+
+Use encrypted tokens for health and insurance data.
+
+HIPAA-compliant storage if integrated with live APIs.
+
+🔗 3. Recommended APIs and Integrations
+Function	API / Source	Description
+Symptom Triage	Infermedica API / OpenAI GPT-4o	Medical symptom analysis (returns likely conditions and care recommendations).
+Insurance Data	PokitDok API (now Change Healthcare) / Vericred API	Fetches insurance plan coverage, deductibles, and provider networks.
+Provider Search	BetterDoctor API / Google Maps Places API	Finds doctors, urgent care, and clinics nearby by specialty and ZIP.
+Cost Transparency	Turquoise Health API / Healthcare Bluebook	Returns average prices by CPT code and region.
+Telehealth Integration	Amwell API / Teladoc API	Enables in-app telehealth session booking or redirects.
+Geolocation & Mapping	Google Maps API / Mapbox	Displays nearby affordable care providers and directions.
+AI Engine	OpenAI GPT-4o / Anthropic Claude 3.5	For reasoning, symptom interpretation, and plain-language advice.
+Backend / Data	Firebase / Supabase	Secure, HIPAA-compatible cloud database for storing non-PII user interactions.
+💡 4. Example User Flow
+
+User: “I have sinus pain and pressure; my insurance is UnitedHealthcare PPO; I’m in Dallas.”
+
+AI:
+
+Parses “sinus pain” → low-to-moderate urgency.
+
+Calls cost API → average urgent care visit: $110–$180.
+
+Calls provider API → finds 3 nearby clinics + 1 telehealth link.
+
+Returns JSON + friendly summary:
+
+“This sounds like a sinus infection. Try a $39 telehealth visit first — it’s covered by your plan. Nearby, MedExpress has openings today for $99 self-pay.”
+
+User taps “Book Now” → integrated link to telehealth API or map directions.
+
+Optional: Daily reminder for follow-up or care cost tracking.
+
+📲 5. MVP Build Stack
+Layer	Tool	Purpose
+Frontend	React Native / Next.js	Web + mobile cross-platform interface
+Backend	Node.js / Firebase	Secure routing and user session management
+AI Layer	OpenAI GPT-4o + Infermedica	Reasoning + symptom analysis
+Data APIs	Vericred + Turquoise Health	Insurance + cost estimation
+Location	Google Places API	Local provider search
+Telehealth Integration	Sesame / Amwell APIs	Instant booking options
