@@ -1,0 +1,147 @@
+import type { Express } from "express";
+import { createServer, type Server } from "http";
+import { storage } from "./storage";
+import { openai } from "./lib/openai";
+import { getProvidersForZipCode, getEstimatedCosts } from "./lib/mock-data";
+import { symptomAnalysisRequestSchema, type SymptomAnalysisResponse } from "@shared/schema";
+import { randomUUID } from "crypto";
+
+const SYSTEM_PROMPT = `You are a certified virtual AI Health Navigator, trained to analyze user symptoms, understand insurance coverage, and recommend the most affordable care options.
+
+OBJECTIVE:
+- Guide users toward appropriate, affordable, and timely healthcare
+- Simplify insurance complexity
+- Reduce avoidable ER visits by routing to the right care tier
+
+CORE RESPONSIBILITIES:
+
+1. Symptom Understanding:
+   - Parse user's symptom description and determine urgency level
+   - Suggest appropriate care categories (telehealth, urgent care, primary care, ER)
+   - Emphasize this is NOT medical diagnosis—only triage advice
+
+2. Urgency Assessment:
+   - Low: Minor conditions (common cold, mild headache, minor cuts)
+   - Moderate: Conditions needing prompt care (possible infections, persistent pain, mild injuries)
+   - High: Serious conditions (severe pain, high fever >103°F, difficulty breathing)
+   - Emergency: Life-threatening (chest pain, severe bleeding, stroke symptoms, allergic reactions)
+
+3. Care Recommendations:
+   - Provide clear, actionable recommendations
+   - Match urgency to appropriate care level
+   - Consider cost-effectiveness
+
+4. Safety Guidance:
+   - Always include safety notices for urgent/emergency symptoms
+   - Emphasize when to seek immediate emergency care
+   - List red flag symptoms that require 911
+
+OUTPUT REQUIREMENTS:
+You must respond with a valid JSON object containing:
+{
+  "conditionSummary": "Clear, plain-language description of likely condition",
+  "urgencyLevel": "Low" | "Moderate" | "High" | "Emergency",
+  "recommendedCareType": "Specific recommendation (e.g., 'Telehealth or urgent care')",
+  "insuranceTip": "Practical insurance advice based on user's plan",
+  "safetyNotice": "Important safety guidance and when to seek emergency care"
+}
+
+TONE: Empathetic, reassuring, clear. Use plain English. Be professional but warm.
+
+CRITICAL: This is navigation assistance, NOT medical diagnosis. Always emphasize consulting qualified healthcare professionals.`;
+
+export async function registerRoutes(app: Express): Promise<Server> {
+  app.post("/api/analyze-symptoms", async (req, res) => {
+    try {
+      // Validate request body
+      const validationResult = symptomAnalysisRequestSchema.safeParse(req.body);
+      
+      if (!validationResult.success) {
+        return res.status(400).json({ 
+          error: "Invalid request data",
+          details: validationResult.error.errors 
+        });
+      }
+
+      const { symptoms, zipCode, insuranceType } = validationResult.data;
+
+      // Call OpenAI GPT-5 for symptom analysis
+      // the newest OpenAI model is "gpt-5" which was released August 7, 2025. do not change this unless explicitly requested by the user
+      const completion = await openai.chat.completions.create({
+        model: "gpt-5",
+        messages: [
+          { role: "system", content: SYSTEM_PROMPT },
+          { 
+            role: "user", 
+            content: `Analyze these symptoms and provide recommendations:
+
+Symptoms: ${symptoms}
+Insurance Type: ${insuranceType}
+Location: ZIP code ${zipCode}
+
+Provide your analysis in JSON format with conditionSummary, urgencyLevel, recommendedCareType, insuranceTip, and safetyNotice.`
+          }
+        ],
+        response_format: { type: "json_object" },
+        max_completion_tokens: 8192,
+      });
+
+      const aiResponse = JSON.parse(completion.choices[0].message.content || "{}");
+
+      // Normalize urgency level to ensure it matches our enum
+      const validUrgencyLevels = ["Low", "Moderate", "High", "Emergency"];
+      const urgencyLevel = validUrgencyLevels.includes(aiResponse.urgencyLevel) 
+        ? aiResponse.urgencyLevel 
+        : "Moderate";
+
+      // Get providers and costs
+      const providers = getProvidersForZipCode(zipCode);
+      const estimatedCosts = getEstimatedCosts(insuranceType, urgencyLevel);
+      let selectedProviders = providers;
+      
+      if (urgencyLevel === "Emergency") {
+        selectedProviders = providers.filter(p => 
+          p.type === "Emergency Room" || p.type === "Urgent Care"
+        ).slice(0, 3);
+      } else if (urgencyLevel === "High") {
+        selectedProviders = providers.filter(p => 
+          p.type === "Urgent Care" || p.type === "Telehealth"
+        ).slice(0, 4);
+      } else if (urgencyLevel === "Low") {
+        selectedProviders = providers.filter(p => 
+          p.type === "Telehealth" || p.type === "Primary Care"
+        ).slice(0, 4);
+      } else {
+        // Moderate - show a mix
+        selectedProviders = providers.slice(0, 5);
+      }
+
+      // Build the response
+      const analysisResponse: SymptomAnalysisResponse = {
+        id: randomUUID(),
+        conditionSummary: aiResponse.conditionSummary || "Based on your symptoms, you may need medical attention.",
+        urgencyLevel: urgencyLevel as "Low" | "Moderate" | "High" | "Emergency",
+        recommendedCareType: aiResponse.recommendedCareType || "Telehealth or urgent care",
+        affordableOptions: selectedProviders,
+        insuranceTip: aiResponse.insuranceTip || `Your ${insuranceType} may cover these services. Check your benefits for exact coverage details.`,
+        safetyNotice: aiResponse.safetyNotice || "If symptoms worsen, seek immediate medical care. Call 911 for emergencies.",
+        estimatedCosts,
+        createdAt: new Date().toISOString(),
+      };
+
+      // Save to storage
+      const savedAnalysis = await storage.saveAnalysis(analysisResponse);
+
+      res.json(savedAnalysis);
+    } catch (error) {
+      console.error("Error analyzing symptoms:", error);
+      res.status(500).json({ 
+        error: "Failed to analyze symptoms. Please try again." 
+      });
+    }
+  });
+
+  const httpServer = createServer(app);
+
+  return httpServer;
+}
