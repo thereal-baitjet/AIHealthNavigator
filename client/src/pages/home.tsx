@@ -278,7 +278,11 @@ export default function Home() {
               <h3 className="font-semibold mb-3">Resources</h3>
               <ul className="space-y-2 text-sm">
                 <li><a href="#" className="text-muted-foreground hover:text-foreground">Help Center</a></li>
-                <li><a href="#" className="text-muted-foreground hover:text-foreground">Privacy</a></li>
+                <li>
+                  <Link href="/privacy" data-testid="link-privacy" className="text-muted-foreground hover:text-foreground">
+                    Privacy Policy
+                  </Link>
+                </li>
                 <li><a href="#" className="text-muted-foreground hover:text-foreground">Terms</a></li>
               </ul>
             </div>

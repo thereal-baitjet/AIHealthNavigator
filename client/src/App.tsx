@@ -7,6 +7,7 @@ import { Header } from "@/components/header";
 import { AlertTriangle } from "lucide-react";
 import Home from "@/pages/home";
 import Analyze from "@/pages/analyze";
+import Privacy from "@/pages/privacy";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -14,6 +15,7 @@ function Router() {
     <Switch>
       <Route path="/" component={Home} />
       <Route path="/analyze" component={Analyze} />
+      <Route path="/privacy" component={Privacy} />
       <Route component={NotFound} />
     </Switch>
   );

@@ -34,6 +34,17 @@ AI Health Navigator is a mobile-first web application that helps U.S. consumers 
 - Disclaimer appears in home page footer (Legal section)
 - Disclaimer appears on analyze page before symptom submission (step 3)
 
+**Comprehensive Privacy Policy (October 24, 2025):**
+- Dedicated privacy policy page at /privacy with 10 detailed sections
+- Explicitly states what data is collected: symptoms, ZIP code, insurance type (in-memory only)
+- Details how data is used: AI analysis, provider search, cost estimation
+- Lists all third-party data sharing: OpenAI (symptoms only), Google Places (ZIP only), Replit (server logs)
+- Explains zero retention policy: automatic deletion after each session
+- Clear instructions for revoking consent: simply close browser tab or start new analysis
+- Links to third-party privacy policies (OpenAI, Google, Replit)
+- HIPAA non-compliance notice prominently displayed
+- Accessible from home page footer link
+
 ## User Preferences
 
 Preferred communication style: Simple, everyday language.
@@ -45,7 +56,7 @@ Preferred communication style: Simple, everyday language.
 **Framework & Build System**
 - React 18 with TypeScript for type safety and modern component patterns
 - Vite as the build tool and development server for fast hot module replacement
-- Wouter for lightweight client-side routing with routes: / (home), /analyze (symptom form)
+- Wouter for lightweight client-side routing with routes: / (home), /analyze (symptom form), /privacy (privacy policy)
 - Fully stateless application - no user authentication or data persistence
 
 **UI Component System**
