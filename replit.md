@@ -26,13 +26,11 @@ AI Health Navigator is a mobile-first web application that helps U.S. consumers 
 - API key securely managed via Replit Secrets
 - Tested successfully with NYC (10001) and LA (90210) ZIP codes showing real facilities
 
-**Legal Disclaimer and Warning Banner:**
-- Fixed warning banner at the top of all pages: "WARNING: Do not enter identifiable information. We are testing this app and are not HIPAA compliant. This is for educational and testing purposes only."
-- Warning banner is fixed-position with bright yellow background for maximum visibility
-- Warning remains visible while scrolling on all pages
+**Legal Disclaimers:**
 - Disclaimer throughout the application: "This app is for informational and educational purposes only and does not store or process identifiable health data. It is not a medical service or HIPAA-covered entity."
 - Disclaimer appears in home page footer (Legal section)
 - Disclaimer appears on analyze page before symptom submission (step 3)
+- Note: Yellow warning banner removed as app is not subject to HIPAA (not a covered entity or business associate)
 
 **Comprehensive Privacy Policy (October 24, 2025):**
 - Dedicated privacy policy page at /privacy with 10 detailed sections
