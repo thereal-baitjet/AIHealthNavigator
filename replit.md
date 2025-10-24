@@ -6,6 +6,17 @@ AI Health Navigator is a mobile-first web application that helps U.S. consumers 
 
 ## Recent Changes (October 24, 2025)
 
+**Educational Resources Feature - Original Feature (October 24, 2025):**
+- Added curated educational resource links from credible medical sources (Mayo Clinic, CDC, MedlinePlus, Harvard Health, NIH/NIMH)
+- AI now identifies relevant medical topics from symptom analysis (fever, headache, chest pain, infection, etc.)
+- Smart resource matching algorithm maps AI-identified topics to appropriate articles
+- New "Learn more about your symptoms" section in results page displays up to 4 relevant articles
+- Each resource includes: title, source, description, and external link to trusted medical content
+- Runtime guards ensure graceful fallback to general resources if AI response format varies
+- Resources enhance educational value beyond symptom triage
+- All links open in new tabs with proper security (rel="noopener noreferrer")
+- Architect reviewed with PASS rating; end-to-end testing confirms feature works correctly
+
 **Major UX Enhancement - Conversational Interface (October 24, 2025):**
 - Created AI Avatar component with animated sparkle effect to add personality and branding
 - Redesigned analyze page with conversational greeting: "Hi there! I'm your AI Health Navigator"
