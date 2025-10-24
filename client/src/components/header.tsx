@@ -17,6 +17,11 @@ export function Header() {
         </Link>
 
         <div className="flex items-center gap-2">
+          <Link href="/privacy">
+            <Button variant="ghost" data-testid="button-privacy">
+              Privacy Policy
+            </Button>
+          </Link>
           <Link href="/analyze">
             <Button data-testid="button-get-started">
               Get Started

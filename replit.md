@@ -36,6 +36,7 @@ AI Health Navigator is a mobile-first web application that helps U.S. consumers 
 
 **Comprehensive Privacy Policy (October 24, 2025):**
 - Dedicated privacy policy page at /privacy with 10 detailed sections
+- **Prominently accessible via header navigation on all pages** (sticky top button)
 - Explicitly states what data is collected: symptoms, ZIP code, insurance type (in-memory only)
 - Details how data is used: AI analysis, provider search, cost estimation
 - Lists all third-party data sharing: OpenAI (symptoms only), Google Places (ZIP only), Replit (server logs)
@@ -43,7 +44,7 @@ AI Health Navigator is a mobile-first web application that helps U.S. consumers 
 - Clear instructions for revoking consent: simply close browser tab or start new analysis
 - Links to third-party privacy policies (OpenAI, Google, Replit)
 - HIPAA non-compliance notice prominently displayed
-- Accessible from home page footer link
+- Also accessible from home page footer link
 
 ## User Preferences
 
