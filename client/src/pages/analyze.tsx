@@ -1,7 +1,7 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import { Loader2, AlertCircle, CheckCircle2 } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -10,48 +10,13 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { symptomAnalysisRequestSchema, insuranceTypes, type SymptomAnalysisRequest, type SymptomAnalysisResponse, type SavedAnalysis } from "@shared/schema";
+import { symptomAnalysisRequestSchema, insuranceTypes, type SymptomAnalysisRequest, type SymptomAnalysisResponse } from "@shared/schema";
 import { apiRequest } from "@/lib/queryClient";
 import { AnalysisResults } from "@/components/analysis-results";
-import { useLocation } from "wouter";
-import { useAuth } from "@/hooks/useAuth";
 
 export default function Analyze() {
   const [result, setResult] = useState<SymptomAnalysisResponse | null>(null);
   const [currentStep, setCurrentStep] = useState(1);
-  const [location] = useLocation();
-  const { isAuthenticated } = useAuth();
-  
-  // Extract ID from query string
-  const searchParams = new URLSearchParams(location.split('?')[1] || '');
-  const analysisId = searchParams.get('id');
-  
-  // Load saved analysis if ID is present
-  const { data: savedAnalysis, isLoading: loadingAnalysis } = useQuery<SavedAnalysis>({
-    queryKey: ["/api/analyses", analysisId],
-    enabled: !!analysisId && isAuthenticated,
-  });
-  
-  // Convert saved analysis to result format when loaded
-  useEffect(() => {
-    if (savedAnalysis) {
-      const analysisResult: SymptomAnalysisResponse = {
-        id: savedAnalysis.id.toString(),
-        symptoms: savedAnalysis.symptoms,
-        zipCode: savedAnalysis.zipCode,
-        insuranceType: savedAnalysis.insuranceType,
-        conditionSummary: savedAnalysis.conditionSummary,
-        urgencyLevel: savedAnalysis.urgencyLevel as "Low" | "Moderate" | "High" | "Emergency",
-        recommendedCareType: savedAnalysis.recommendedCareType,
-        affordableOptions: savedAnalysis.affordableOptions as any,
-        insuranceTip: savedAnalysis.insuranceTip,
-        safetyNotice: savedAnalysis.safetyNotice,
-        estimatedCosts: savedAnalysis.estimatedCosts as any,
-        createdAt: savedAnalysis.createdAt,
-      };
-      setResult(analysisResult);
-    }
-  }, [savedAnalysis]);
 
   const form = useForm<SymptomAnalysisRequest>({
     resolver: zodResolver(symptomAnalysisRequestSchema),
@@ -83,24 +48,11 @@ export default function Analyze() {
   const canProceedToStep2 = symptoms.length >= 10;
   const canProceedToStep3 = canProceedToStep2 && /^\d{5}$/.test(zipCode);
 
-  // Show loading while fetching saved analysis
-  if (loadingAnalysis) {
-    return (
-      <div className="container mx-auto px-4 py-12 max-w-3xl">
-        <div className="flex items-center justify-center min-h-[400px]">
-          <Loader2 className="h-8 w-8 animate-spin text-primary" />
-        </div>
-      </div>
-    );
-  }
-
   if (result) {
     return <AnalysisResults result={result} onStartOver={() => {
       setResult(null);
       form.reset();
       setCurrentStep(1);
-      // Clear the query parameter
-      window.history.pushState({}, '', '/analyze');
     }} />;
   }
 

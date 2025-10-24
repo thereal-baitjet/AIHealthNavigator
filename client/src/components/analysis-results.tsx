@@ -1,13 +1,8 @@
-import { AlertTriangle, CheckCircle, Info, DollarSign, MapPin, ExternalLink, ArrowLeft, Video, Building2, Stethoscope, Save, Check } from "lucide-react";
+import { AlertTriangle, CheckCircle, Info, DollarSign, MapPin, ExternalLink, ArrowLeft, Video, Building2, Stethoscope } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "./ui/card";
 import { Alert, AlertDescription } from "./ui/alert";
 import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
-import { useAuth } from "@/hooks/useAuth";
-import { useToast } from "@/hooks/use-toast";
-import { useMutation } from "@tanstack/react-query";
-import { apiRequest } from "@/lib/queryClient";
-import { useState } from "react";
 import type { SymptomAnalysisResponse } from "@shared/schema";
 
 interface AnalysisResultsProps {
@@ -16,29 +11,6 @@ interface AnalysisResultsProps {
 }
 
 export function AnalysisResults({ result, onStartOver }: AnalysisResultsProps) {
-  const { isAuthenticated } = useAuth();
-  const { toast } = useToast();
-  const [isSaved, setIsSaved] = useState(false);
-
-  const saveMutation = useMutation({
-    mutationFn: async () => {
-      return await apiRequest("POST", "/api/analyses/save", result);
-    },
-    onSuccess: () => {
-      setIsSaved(true);
-      toast({
-        title: "Analysis Saved",
-        description: "You can find this analysis in your history.",
-      });
-    },
-    onError: (error: Error) => {
-      toast({
-        title: "Failed to Save",
-        description: error.message,
-        variant: "destructive",
-      });
-    },
-  });
   const urgencyConfig = {
     Emergency: {
       icon: AlertTriangle,
@@ -60,7 +32,7 @@ export function AnalysisResults({ result, onStartOver }: AnalysisResultsProps) {
     },
     Low: {
       icon: CheckCircle,
-      color: "secondary" as const,
+      color: "default" as const,
       bgColor: "bg-accent",
       textColor: "text-accent-foreground",
     },
@@ -95,27 +67,6 @@ export function AnalysisResults({ result, onStartOver }: AnalysisResultsProps) {
             <ArrowLeft className="mr-2 h-4 w-4" />
             Start New Analysis
           </Button>
-          
-          {isAuthenticated && (
-            <Button
-              onClick={() => saveMutation.mutate()}
-              disabled={saveMutation.isPending || isSaved}
-              data-testid="button-save-analysis"
-              variant={isSaved ? "secondary" : "default"}
-            >
-              {isSaved ? (
-                <>
-                  <Check className="mr-2 h-4 w-4" />
-                  Saved
-                </>
-              ) : (
-                <>
-                  <Save className="mr-2 h-4 w-4" />
-                  {saveMutation.isPending ? "Saving..." : "Save Analysis"}
-                </>
-              )}
-            </Button>
-          )}
         </div>
 
         {/* Urgency Banner */}
