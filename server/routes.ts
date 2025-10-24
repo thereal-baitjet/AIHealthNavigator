@@ -2,6 +2,7 @@ import type { Express, Request, Response } from "express";
 import { createServer, type Server } from "http";
 import { openai } from "./lib/openai";
 import { getHealthcareProviders, getTelehealthProviders } from "./lib/google-places";
+import { getEducationalResources } from "./lib/educational-resources";
 import { symptomAnalysisRequestSchema, type SymptomAnalysisResponse } from "@shared/schema";
 import { randomUUID } from "crypto";
 
@@ -71,7 +72,8 @@ You must respond with a valid JSON object containing:
   "urgencyLevel": "Low" | "Moderate" | "High" | "Emergency",
   "recommendedCareType": "Specific recommendation (e.g., 'Telehealth or urgent care')",
   "insuranceTip": "Practical insurance advice based on user's plan",
-  "safetyNotice": "Important safety guidance and when to seek emergency care"
+  "safetyNotice": "Important safety guidance and when to seek emergency care",
+  "educationalTopics": ["array", "of", "relevant", "medical", "topics"] // Keywords for finding educational resources (e.g., "fever", "headache", "infection", "dehydration", "chest pain", "breathing difficulty", "injury", "allergy", "flu", "covid", "stomach pain")
 }
 
 TONE: Empathetic, reassuring, clear. Use plain English. Be professional but warm.
@@ -108,7 +110,7 @@ Symptoms: ${symptoms}
 Insurance Type: ${insuranceType}
 Location: ZIP code ${zipCode}
 
-Provide your analysis in JSON format with conditionSummary, urgencyLevel, recommendedCareType, insuranceTip, and safetyNotice.`
+Provide your analysis in JSON format with conditionSummary, urgencyLevel, recommendedCareType, insuranceTip, safetyNotice, and educationalTopics (array of relevant medical keywords).`
           }
         ],
         response_format: { type: "json_object" },
@@ -138,6 +140,10 @@ Provide your analysis in JSON format with conditionSummary, urgencyLevel, recomm
 
       // Calculate estimated costs based on insurance type
       const estimatedCosts = getEstimatedCostsForInsurance(insuranceType);
+
+      // Get educational resources based on identified topics
+      const educationalTopics = aiResponse.educationalTopics || [];
+      const educationalResources = getEducationalResources(educationalTopics);
 
       // Select providers based on urgency
       let selectedProviders = allProviders;
@@ -175,6 +181,7 @@ Provide your analysis in JSON format with conditionSummary, urgencyLevel, recomm
         insuranceTip: aiResponse.insuranceTip || `Your ${insuranceType} may cover these services. Check your benefits for exact coverage details.`,
         safetyNotice: aiResponse.safetyNotice || "If symptoms worsen, seek immediate medical care. Call 911 for emergencies.",
         estimatedCosts,
+        educationalResources: educationalResources.length > 0 ? educationalResources : undefined,
         createdAt: new Date().toISOString(),
       };
 

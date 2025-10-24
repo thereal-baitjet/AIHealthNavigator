@@ -1,4 +1,4 @@
-import { AlertTriangle, CheckCircle, Info, DollarSign, MapPin, ExternalLink, ArrowLeft, Video, Building2, Stethoscope, Clock } from "lucide-react";
+import { AlertTriangle, CheckCircle, Info, DollarSign, MapPin, ExternalLink, ArrowLeft, Video, Building2, Stethoscope, Clock, BookOpen, GraduationCap } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "./ui/card";
 import { Alert, AlertDescription } from "./ui/alert";
 import { Badge } from "./ui/badge";
@@ -259,6 +259,61 @@ export function AnalysisResults({ result, onStartOver }: AnalysisResultsProps) {
                 );
               })}
             </div>
+          </div>
+        )}
+
+        {/* Educational Resources */}
+        {result.educationalResources && result.educationalResources.length > 0 && (
+          <div className="mb-8">
+            <div className="flex items-center gap-3 mb-4">
+              <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
+                <GraduationCap className="h-5 w-5 text-primary" />
+              </div>
+              <div>
+                <h2 className="text-xl md:text-2xl font-bold">Learn more about your symptoms</h2>
+                <p className="text-sm md:text-base text-muted-foreground">
+                  I found some helpful articles from trusted medical sources
+                </p>
+              </div>
+            </div>
+            <div className="grid md:grid-cols-2 gap-4">
+              {result.educationalResources.map((resource) => (
+                <Card key={resource.id} className="hover-elevate" data-testid={`card-resource-${resource.id}`}>
+                  <CardContent className="pt-6">
+                    <div className="flex items-start gap-3 mb-3">
+                      <BookOpen className="h-5 w-5 text-primary flex-shrink-0 mt-1" />
+                      <div className="flex-1 min-w-0">
+                        <h3 className="font-semibold text-base mb-1">{resource.title}</h3>
+                        <Badge variant="secondary" className="mb-2 text-xs">
+                          {resource.source}
+                        </Badge>
+                      </div>
+                    </div>
+                    <p className="text-sm text-muted-foreground mb-4">
+                      {resource.description}
+                    </p>
+                    <Button 
+                      variant="outline" 
+                      size="sm" 
+                      className="w-full" 
+                      asChild
+                      data-testid={`button-resource-link-${resource.id}`}
+                    >
+                      <a href={resource.url} target="_blank" rel="noopener noreferrer">
+                        Read Article
+                        <ExternalLink className="ml-2 h-3 w-3" />
+                      </a>
+                    </Button>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+            <Alert className="mt-4">
+              <Info className="h-4 w-4" />
+              <AlertDescription>
+                These articles are from reputable medical organizations and can help you better understand your symptoms. However, they don't replace professional medical advice.
+              </AlertDescription>
+            </Alert>
           </div>
         )}
 

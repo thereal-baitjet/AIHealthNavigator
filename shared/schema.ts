@@ -35,6 +35,18 @@ export const providerSchema = z.object({
 
 export type Provider = z.infer<typeof providerSchema>;
 
+// Educational Resource Schema
+export const educationalResourceSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  description: z.string(),
+  url: z.string(),
+  source: z.string(),
+  topic: z.string(),
+});
+
+export type EducationalResource = z.infer<typeof educationalResourceSchema>;
+
 // Symptom Analysis Response Schema
 export const symptomAnalysisResponseSchema = z.object({
   id: z.string(),
@@ -52,6 +64,7 @@ export const symptomAnalysisResponseSchema = z.object({
     urgentCare: z.string(),
     primaryCare: z.string().optional(),
   }),
+  educationalResources: z.array(educationalResourceSchema).optional(),
   createdAt: z.date().or(z.string()),
 });
 
